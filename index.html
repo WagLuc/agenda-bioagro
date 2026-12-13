@@ -430,7 +430,7 @@
 
     <!-- Rodapé discretamente informativo -->
     <footer class="pt-4 pb-8 text-center text-xs text-slate-400">
-      Grupo de Pesquisa BioAgro • FCESP / UNESP Câmpus de Tupã (SP) • Dados salvos no navegador (localStorage) • Exportar/Importar JSON para sincronizar com a turma.
+      Grupo de Pesquisa BioAgro • FCESP / UNESP Câmpus de Tupã (SP) • <span id="storage-mode-footer">Modo local (localStorage) — configure o Supabase para sincronização automática</span> • Exportar/Importar JSON disponível.
     </footer>
   </main>
 
@@ -783,6 +783,37 @@
         POPS: 'pesquisa_agenda_pops_v1'
       };
 
+      // =====================================================================
+      // CONFIGURAÇÃO DE SINCRONIZAÇÃO AUTOMÁTICA NA NUVEM (SUPABASE)
+      // Preencha supabaseUrl e supabaseAnonKey para ativar entre dispositivos.
+      // Enquanto estiverem vazios, o app usa apenas o localStorage do navegador.
+      // =====================================================================
+      const CLOUD_CONFIG = {
+        enabled: true,
+        supabaseUrl: 'https://rpcunxxyaplosetncjmd.supabase.co',
+        supabaseAnonKey: 'sb_publishable_ldqImXPSZTfmN_Q4-ygmPA_RwxIeDwZ'
+      };
+
+      function isCloudConfigured() {
+        return Boolean(
+          CLOUD_CONFIG.enabled &&
+          typeof CLOUD_CONFIG.supabaseUrl === 'string' &&
+          CLOUD_CONFIG.supabaseUrl.trim().startsWith('https://') &&
+          typeof CLOUD_CONFIG.supabaseAnonKey === 'string' &&
+          CLOUD_CONFIG.supabaseAnonKey.trim().length > 10
+        );
+      }
+
+      function getCloudHeaders() {
+        const key = CLOUD_CONFIG.supabaseAnonKey.trim();
+        return {
+          'Content-Type': 'application/json',
+          'apikey': key,
+          'Authorization': `Bearer ${key}`,
+          'Prefer': 'resolution=merge-duplicates,return=representation'
+        };
+      }
+
       // Utilitários de data local (evita problemas de fuso horário UTC)
       function toISODateLocal(dateObj) {
         const y = dateObj.getFullYear();
@@ -986,6 +1017,133 @@
         } catch (err) {
           console.error('Erro ao salvar no localStorage:', err);
           showToast('Aviso: limite ou bloqueio de armazenamento local no navegador.', 'warn');
+        }
+
+        if (isCloudConfigured()) {
+          syncAllToCloud().catch((err) => {
+            console.error('Erro na sincronização automática com o Supabase:', err);
+            showToast('Salvo localmente, mas houve falha ao sincronizar com a nuvem.', 'warn');
+          });
+        }
+      }
+
+      // Envia todas as atividades e POPs atuais para as tabelas do Supabase
+      async function syncAllToCloud() {
+        if (!isCloudConfigured()) return;
+        const baseUrl = CLOUD_CONFIG.supabaseUrl.trim().replace(/\/+$/, '');
+        const headers = getCloudHeaders();
+
+        const popRows = (state.pops || []).map((pop) => ({
+          id: String(pop.id),
+          data: pop,
+          updated_at: new Date().toISOString()
+        }));
+
+        const actRows = (state.activities || []).map((act) => ({
+          id: String(act.id),
+          data: act,
+          updated_at: new Date().toISOString()
+        }));
+
+        const [popRes, actRes] = await Promise.all([
+          fetch(`${baseUrl}/rest/v1/pops?on_conflict=id`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(popRows)
+          }),
+          fetch(`${baseUrl}/rest/v1/activities?on_conflict=id`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(actRows)
+          })
+        ]);
+
+        if (!popRes.ok || !actRes.ok) {
+          throw new Error(`HTTP POPs ${popRes.status} / Atividades ${actRes.status}`);
+        }
+      }
+
+      // Remove um item específico da nuvem quando o usuário exclui localmente
+      async function deleteFromCloud(tableName, id) {
+        if (!isCloudConfigured() || !id) return;
+        const baseUrl = CLOUD_CONFIG.supabaseUrl.trim().replace(/\/+$/, '');
+        const headers = getCloudHeaders();
+
+        try {
+          const res = await fetch(
+            `${baseUrl}/rest/v1/${tableName}?id=eq.${encodeURIComponent(String(id))}`,
+            { method: 'DELETE', headers }
+          );
+          if (!res.ok) {
+            console.warn(`Falha ao excluir ${tableName}:${id} na nuvem (${res.status})`);
+          }
+        } catch (err) {
+          console.error(`Erro ao excluir ${tableName}:${id} na nuvem:`, err);
+        }
+      }
+
+      // Busca dados atualizados da nuvem (usado na abertura e em atualização periódica)
+      async function pullFromCloud(silent = false) {
+        if (!isCloudConfigured()) return false;
+        const baseUrl = CLOUD_CONFIG.supabaseUrl.trim().replace(/\/+$/, '');
+        const headers = getCloudHeaders();
+
+        try {
+          const [popRes, actRes] = await Promise.all([
+            fetch(`${baseUrl}/rest/v1/pops?select=id,data`, { headers }),
+            fetch(`${baseUrl}/rest/v1/activities?select=id,data`, { headers })
+          ]);
+
+          if (!popRes.ok || !actRes.ok) {
+            throw new Error(`HTTP POPs ${popRes.status} / Atividades ${actRes.status}`);
+          }
+
+          const popRows = await popRes.json();
+          const actRows = await actRes.json();
+
+          if (Array.isArray(popRows) && Array.isArray(actRows)) {
+            // Se o banco ainda estiver vazio na primeira vez, sobe os dados iniciais/locais
+            if (popRows.length === 0 && actRows.length === 0) {
+              await syncAllToCloud();
+              return true;
+            }
+
+            const cloudPops = popRows.map((r) => r.data).filter(Boolean);
+            const cloudActivities = actRows.map((r) => r.data).filter(Boolean);
+
+            const prevSignature = JSON.stringify({ p: state.pops, a: state.activities });
+            const nextSignature = JSON.stringify({ p: cloudPops, a: cloudActivities });
+
+            state.pops = cloudPops;
+            state.activities = cloudActivities;
+            localStorage.setItem(STORAGE_KEYS.POPS, JSON.stringify(state.pops));
+            localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(state.activities));
+
+            if (prevSignature !== nextSignature) {
+              renderAll();
+              if (!silent) {
+                showToast('Agenda sincronizada automaticamente com a nuvem!', 'success');
+              }
+            }
+            return true;
+          }
+          return false;
+        } catch (err) {
+          console.error('Erro ao buscar dados da nuvem:', err);
+          if (!silent) {
+            showToast('Não foi possível conectar à nuvem agora. Exibindo dados locais.', 'warn');
+          }
+          return false;
+        }
+      }
+
+      function updateFooterModeLabel() {
+        const el = document.getElementById('storage-mode-footer');
+        if (!el) return;
+        if (isCloudConfigured()) {
+          el.textContent = 'Sincronização automática ativa (Supabase Cloud + cache local)';
+        } else {
+          el.textContent = 'Modo local (localStorage) — cole as chaves do Supabase para sincronização automática';
         }
       }
 
@@ -1499,6 +1657,7 @@
         renderWeekHeaderAndStats();
         renderFiltersUI();
         renderActivities();
+        updateFooterModeLabel();
       }
 
       // =====================================================================
@@ -1685,6 +1844,7 @@
         const idInput = document.getElementById('activity-id').value;
         if (!idInput) return;
         state.activities = state.activities.filter((a) => a.id !== idInput);
+        deleteFromCloud('activities', idInput);
         saveToStorage();
         closeActivityModal();
         renderAll();
@@ -1962,6 +2122,7 @@
             ...act,
             popIds: (act.popIds || []).filter((pid) => pid !== id)
           }));
+          deleteFromCloud('pops', id);
           saveToStorage();
           renderPopsLibraryList();
           renderAll();
@@ -2134,6 +2295,21 @@
       // Inicialização
       loadFromStorage();
       renderAll();
+
+      if (isCloudConfigured()) {
+        pullFromCloud(true);
+        // Checa periodicamente atualizações feitas por outros membros da equipe
+        setInterval(() => {
+          if (!document.hidden) {
+            pullFromCloud(true);
+          }
+        }, 25000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            pullFromCloud(true);
+          }
+        });
+      }
     })();
   </script>
 </body>
