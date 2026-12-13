@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda Semanal • Grupo de Pesquisa</title>
+
+  <!-- Fonte Inter para leitura acadêmico-moderna limpa -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            lab: {
+              50: '#f3f9f1',
+              100: '#e2f1de',
+              200: '#c3e2bc',
+              600: '#2e7d32',
+              700: '#246427',
+              800: '#1d4f20'
+            },
+            agro: {
+              leaf: '#7cb342',
+              water: '#0288d1',
+              soil: '#6d4c41'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Ajustes sutis de rolagem e transição */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-lab-100 selection:text-lab-800">
+
+  <!-- Barra de Notificação / Toast (substitui alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Identidade do Grupo / Laboratório -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <!-- Marca vetorial BioAgro inspirada na logo do grupo -->
+          <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs p-1" title="BioAgro • UNESP Tupã">
+            <svg class="w-full h-full" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo BioAgro">
+              <path d="M18 68C18 92.3 37.7 112 62 112C85.5 112 104.7 93.6 105.9 70.4C102.5 89.2 86.1 103.5 66.4 103.5C44.2 103.5 26.2 85.5 26.2 63.3C26.2 53.5 29.7 44.5 35.5 37.5C24.7 44.9 18 55.8 18 68Z" fill="#6D4C41"/>
+              <path d="M23 56C23 31.1 43.1 11 68 11C81.8 11 94.1 17.2 102.4 27C94.3 20.5 84 16.6 72.8 16.6C46.7 16.6 25.5 37.8 25.5 63.9C25.5 76.2 30.2 87.4 37.9 95.8C28.7 86.9 23 72.3 23 56Z" fill="#0288D1"/>
+              <path d="M40 42C48.5 31.2 63.5 26.5 77.6 30.6C91.7 34.7 101.2 47.4 101.2 62.1C101.2 71.5 97.3 80.2 90.8 86.4C95.4 79.8 97.8 71.7 97.4 63.1C96.7 48.9 86.6 37 72.8 34.1C59.8 31.4 47.2 35.5 40 42Z" fill="#94A3B8"/>
+              <path d="M61 36C61 36 78 53.5 78 69.5C78 79.2 70.4 87 61 87C51.6 87 44 79.2 44 69.5C44 53.5 61 36 61 36Z" fill="#7CB342"/>
+              <path d="M61 45V82" stroke="#F4F9F1" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                Agenda BioAgro • UNESP Tupã
+              </h1>
+              <span id="week-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lab-50 text-lab-700 border border-lab-200">
+                Semana atual
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Biossistemas Agrícolas &amp; Relação Água-Solo-Planta-Atmosfera • Tupã (SP)
+            </p>
+          </div>
+        </div>
+
+        <!-- Ações Principais -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-open-activity-modal"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-lab-600 hover:bg-lab-700 text-white shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Nova Atividade
+          </button>
+
+          <button
+            id="btn-open-pops-modal"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Biblioteca de POPs (<span id="pop-count-badge">0</span>)
+          </button>
+
+          <button
+            id="btn-export-json"
+            type="button"
+            title="Exportar agenda e POPs em JSON"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline">Exportar</span>
+          </button>
+
+          <label
+            for="import-json-input"
+            title="Importar JSON compartilhado pela turma"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="hidden sm:inline">Importar</span>
+          </label>
+          <input id="import-json-input" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Barra de Navegação entre Semanas + Resumo Rápido -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- Seletor de Semana -->
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <button
+            id="btn-prev-week"
+            type="button"
+            class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+            aria-label="Semana anterior"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div class="text-center sm:text-left px-2 min-w-[200px]">
+            <div id="week-range-label" class="text-sm sm:text-base font-semibold text-slate-900">
+              Carregando semana...
+            </div>
+            <div id="week-number-label" class="text-xs text-slate-500">
+              —
+            </div>
+          </div>
+
+          <button
+            id="btn-next-week"
+            type="button"
+            class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+            aria-label="Próxima semana"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+
+          <button
+            id="btn-current-week"
+            type="button"
+            class="ml-1 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+          >
+            Hoje
+          </button>
+        </div>
+
+        <!-- Métricas da Semana -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
+          <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
+            <div class="text-[11px] font-medium text-slate-500">A fazer</div>
+            <div id="stat-todo" class="text-base font-bold text-slate-800">0</div>
+          </div>
+          <div class="bg-amber-50/70 rounded-xl px-3 py-2 border border-amber-200/70">
+            <div class="text-[11px] font-medium text-amber-700">Em andamento</div>
+            <div id="stat-doing" class="text-base font-bold text-amber-800">0</div>
+          </div>
+          <div class="bg-emerald-50/70 rounded-xl px-3 py-2 border border-emerald-200/70">
+            <div class="text-[11px] font-medium text-emerald-700">Concluído</div>
+            <div id="stat-done" class="text-base font-bold text-emerald-800">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1">
+          <!-- Filtro por Responsável -->
+          <div class="w-full sm:w-auto min-w-[200px]">
+            <label for="filter-member" class="sr-only">Filtrar por responsável</label>
+            <select
+              id="filter-member"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            >
+              <option value="ALL">Todos os responsáveis</option>
+            </select>
+          </div>
+
+          <!-- Filtro por Local ou Equipamento -->
+          <div class="w-full sm:w-auto min-w-[210px]">
+            <label for="filter-location" class="sr-only">Filtrar por local ou equipamento</label>
+            <select
+              id="filter-location"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            >
+              <option value="ALL">Todos os locais / equipamentos</option>
+            </select>
+          </div>
+
+          <!-- Filtro por Status -->
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtro por status">
+            <button data-status-filter="ALL" type="button" class="status-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-lab-600 text-white transition cursor-pointer">
+              Todos
+            </button>
+            <button data-status-filter="A fazer" type="button" class="status-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              A fazer
+            </button>
+            <button data-status-filter="Em andamento" type="button" class="status-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              Em andamento
+            </button>
+            <button data-status-filter="Concluído" type="button" class="status-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              Concluído
+            </button>
+          </div>
+        </div>
+
+        <!-- Botão Limpar Filtros e Alternar Visualização -->
+        <div class="flex items-center justify-between sm:justify-end gap-2">
+          <button
+            id="btn-clear-filters"
+            type="button"
+            class="hidden text-xs font-medium text-lab-700 hover:text-lab-800 underline underline-offset-2 cursor-pointer"
+          >
+            Limpar filtros
+          </button>
+
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/80">
+            <button
+              id="view-days-btn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-slate-900 shadow-2xs transition cursor-pointer"
+            >
+              Por dia
+            </button>
+            <button
+              id="view-list-btn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer"
+            >
+              Lista compacta
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Cadastro Rápido (1-clique / poucos segundos) -->
+      <div class="mt-4 pt-4 border-t border-slate-100">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-lab-50 text-lab-700 border border-lab-200">
+              Cadastro rápido
+            </span>
+            <span class="text-xs text-slate-500">
+              Agende uma tarefa em segundos e já escolha o horário
+            </span>
+          </div>
+          <button
+            id="btn-toggle-quick-prep"
+            type="button"
+            class="text-xs font-medium text-lab-700 hover:text-lab-800 underline underline-offset-2 cursor-pointer"
+          >
+            + Alerta de insumo
+          </button>
+        </div>
+
+        <form id="quick-add-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+          <div class="lg:col-span-2">
+            <label for="quick-day" class="sr-only">Dia da semana</label>
+            <select
+              id="quick-day"
+              aria-label="Dia da semana para cadastro rápido"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            >
+              <option value="0">Segunda-feira</option>
+              <option value="1">Terça-feira</option>
+              <option value="2">Quarta-feira</option>
+              <option value="3">Quinta-feira</option>
+              <option value="4">Sexta-feira</option>
+              <option value="5">Sábado</option>
+              <option value="6">Domingo</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-2">
+            <label for="quick-time" class="sr-only">Horário</label>
+            <input
+              id="quick-time"
+              list="quick-times-datalist"
+              type="text"
+              value="09:00 - 11:00"
+              placeholder="Ex.: 08:00 - 10:00"
+              aria-label="Horário da atividade no cadastro rápido"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            />
+            <datalist id="quick-times-datalist">
+              <option value="07:30 - 10:30"></option>
+              <option value="08:00 - 11:00"></option>
+              <option value="09:00 - 11:00"></option>
+              <option value="13:30 - 16:00"></option>
+              <option value="14:00 - 16:30"></option>
+              <option value="16:00 - 17:30"></option>
+            </datalist>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="quick-title" class="sr-only">Título da atividade</label>
+            <input
+              id="quick-title"
+              type="text"
+              required
+              placeholder="Ex.: Leitura de umidade ou coleta..."
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            />
+          </div>
+
+          <div class="lg:col-span-2">
+            <label for="quick-assignee" class="sr-only">Responsável</label>
+            <input
+              id="quick-assignee"
+              list="quick-members-datalist"
+              type="text"
+              required
+              placeholder="Responsável"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            />
+            <datalist id="quick-members-datalist"></datalist>
+          </div>
+
+          <div class="lg:col-span-1">
+            <label for="quick-location" class="sr-only">Local ou equipamento</label>
+            <input
+              id="quick-location"
+              list="lab-locations-datalist"
+              type="text"
+              placeholder="Local"
+              class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            />
+          </div>
+
+          <div class="lg:col-span-1">
+            <label for="quick-pop" class="sr-only">POP principal</label>
+            <select
+              id="quick-pop"
+              class="w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            >
+              <option value="">Sem POP</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-1">
+            <button
+              type="submit"
+              class="w-full py-2 px-3 rounded-xl text-sm font-semibold bg-lab-600 hover:bg-lab-700 text-white shadow-2xs transition cursor-pointer"
+            >
+              Add
+            </button>
+          </div>
+
+          <div id="quick-prep-row" class="hidden lg:col-span-12">
+            <input
+              id="quick-prep-alert"
+              type="text"
+              placeholder="Alerta de insumo ou pré-requisito (ex.: Descongelar reagente na véspera, EPI de biossegurança...)"
+              class="w-full rounded-xl border border-amber-300 bg-amber-50/60 px-3 py-2 text-sm text-slate-800 placeholder:text-amber-800/60 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+            />
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Datalist compartilhado de locais/equipamentos comuns do laboratório -->
+    <datalist id="lab-locations-datalist">
+      <option value="Área Experimental • Tupã"></option>
+      <option value="Estação Agrometeorológica"></option>
+      <option value="Casa de Vegetação"></option>
+      <option value="Bancada Solo/Água 1"></option>
+      <option value="Bancada Solo/Água 2"></option>
+      <option value="Laboratório de Geoprocessamento"></option>
+      <option value="Campo • Parcelas Experimentais"></option>
+    </datalist>
+
+    <!-- Área de Atividades da Semana -->
+    <section id="activities-container" class="space-y-6">
+      <!-- Preenchido dinamicamente via JavaScript -->
+    </section>
+
+    <!-- Rodapé discretamente informativo -->
+    <footer class="pt-4 pb-8 text-center text-xs text-slate-400">
+      Grupo de Pesquisa BioAgro • FCESP / UNESP Câmpus de Tupã (SP) • Dados salvos no navegador (localStorage) • Exportar/Importar JSON para sincronizar com a turma.
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: CRIAR / EDITAR ATIVIDADE                                     -->
+  <!-- ===================================================================== -->
+  <div id="activity-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl my-auto overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div>
+          <h2 id="activity-modal-title" class="text-lg font-bold text-slate-900">Nova Atividade</h2>
+          <p class="text-xs text-slate-500">Defina dia, horário, responsáveis, status e protocolos utilizados</p>
+        </div>
+        <button id="close-activity-modal" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="activity-form" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto custom-scrollbar">
+        <input type="hidden" id="activity-id" />
+
+        <!-- Título -->
+        <div>
+          <label for="activity-title" class="block text-xs font-semibold text-slate-700 mb-1">
+            Título da atividade <span class="text-rose-600">*</span>
+          </label>
+          <input
+            id="activity-title"
+            type="text"
+            required
+            placeholder="Ex.: Extração de DNA das amostras do lote B"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+          />
+        </div>
+
+        <!-- Data e Horário e Status -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="activity-date" class="block text-xs font-semibold text-slate-700 mb-1">
+              Data <span class="text-rose-600">*</span>
+            </label>
+            <input
+              id="activity-date"
+              type="date"
+              required
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            />
+          </div>
+
+          <div>
+            <label for="activity-time" class="block text-xs font-semibold text-slate-700 mb-1">
+              Horário / Faixa
+            </label>
+            <input
+              id="activity-time"
+              type="text"
+              placeholder="Ex.: 09:00 - 11:30"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            />
+          </div>
+
+          <div>
+            <label for="activity-status" class="block text-xs font-semibold text-slate-700 mb-1">
+              Status
+            </label>
+            <select
+              id="activity-status"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            >
+              <option value="A fazer">A fazer</option>
+              <option value="Em andamento">Em andamento</option>
+              <option value="Concluído">Concluído</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Local ou Equipamento + Alerta de Insumos / Pré-requisitos -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="activity-location" class="block text-xs font-semibold text-slate-700 mb-1">
+              Local ou equipamento
+            </label>
+            <input
+              id="activity-location"
+              list="lab-locations-datalist"
+              type="text"
+              placeholder="Ex.: Bancada 2, Capela de Exaustão, Estufa 37°C..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+            />
+          </div>
+
+          <div>
+            <label for="activity-prep-alert" class="block text-xs font-semibold text-slate-700 mb-1">
+              Alerta de insumos / pré-requisitos
+            </label>
+            <input
+              id="activity-prep-alert"
+              type="text"
+              placeholder="Ex.: Descongelar reagente na véspera, EPI de biossegurança..."
+              class="w-full rounded-xl border border-amber-300 bg-amber-50/40 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+            />
+          </div>
+        </div>
+
+        <!-- Descrição -->
+        <div>
+          <label for="activity-description" class="block text-xs font-semibold text-slate-700 mb-1">
+            Breve descrição do que será feito
+          </label>
+          <textarea
+            id="activity-description"
+            rows="3"
+            placeholder="Descreva o objetivo, etapas principais, bancada/sala ou observações importantes para a equipe..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+          ></textarea>
+        </div>
+
+        <!-- Responsáveis -->
+        <div>
+          <label for="activity-assignees" class="block text-xs font-semibold text-slate-700 mb-1">
+            Responsáveis (separados por vírgula) <span class="text-rose-600">*</span>
+          </label>
+          <input
+            id="activity-assignees"
+            type="text"
+            required
+            placeholder="Ex.: Ana Clara, Lucas Mendes, Beatriz"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-lab-600/20 focus:border-lab-600"
+          />
+          <div id="quick-members-chips" class="flex flex-wrap gap-1.5 mt-2">
+            <!-- Chips rápidos de membros existentes -->
+          </div>
+        </div>
+
+        <!-- Protocolos Operacionais (POPs) Vinculados -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">
+              Protocolos Operacionais (POPs) utilizados
+            </label>
+            <button
+              id="btn-quick-new-pop"
+              type="button"
+              class="text-xs font-medium text-lab-700 hover:text-lab-800 underline underline-offset-2 cursor-pointer"
+            >
+              + Cadastrar novo POP
+            </button>
+          </div>
+          <div id="activity-pops-checklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto custom-scrollbar p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
+            <!-- Checkboxes de POPs -->
+          </div>
+        </div>
+
+        <!-- Rodapé do Formulário -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              id="btn-delete-activity"
+              type="button"
+              class="hidden px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+            >
+              Excluir atividade
+            </button>
+            <button
+              id="btn-duplicate-same-day"
+              type="button"
+              class="hidden px-3 py-2 rounded-xl text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+            >
+              Duplicar no dia
+            </button>
+            <button
+              id="btn-duplicate-next-week"
+              type="button"
+              class="hidden px-3 py-2 rounded-xl text-xs font-medium text-lab-800 bg-lab-50 hover:bg-lab-100 border border-lab-200 transition cursor-pointer"
+            >
+              Duplicar +7 dias
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="cancel-activity-modal"
+              type="button"
+              class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl text-sm font-medium bg-lab-600 hover:bg-lab-700 text-white shadow-sm transition cursor-pointer"
+            >
+              Salvar atividade
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: DETALHES DO PROTOCOLO OPERACIONAL (POP)                      -->
+  <!-- ===================================================================== -->
+  <div id="pop-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-xl overflow-hidden">
+      <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-slate-100">
+        <div>
+          <span id="pop-detail-code" class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-lab-50 text-lab-700 border border-lab-200 mb-1">
+            POP-00
+          </span>
+          <h2 id="pop-detail-title" class="text-lg font-bold text-slate-900">Título do POP</h2>
+        </div>
+        <button id="close-pop-detail-modal" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Resumo / Objetivo</h3>
+          <p id="pop-detail-summary" class="text-sm text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Passo a passo rápido</h3>
+          <ol id="pop-detail-steps" class="space-y-2 text-sm text-slate-700 list-decimal list-inside bg-slate-50 p-4 rounded-xl border border-slate-200/80"></ol>
+        </div>
+
+        <div id="pop-detail-link-wrapper" class="hidden pt-1">
+          <a
+            id="pop-detail-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-lab-700 hover:text-lab-800 underline underline-offset-2"
+          >
+            Abrir documento completo de referência
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button id="ok-pop-detail-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: BIBLIOTECA & CADASTRO DE PROTOCOLOS OPERACIONAIS (POPs)      -->
+  <!-- ===================================================================== -->
+  <div id="pops-library-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-4xl my-auto overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Biblioteca de Protocolos Operacionais (POPs)</h2>
+          <p class="text-xs text-slate-500">Cadastre ou edite procedimentos padrão reutilizáveis nas atividades da semana</p>
+        </div>
+        <button id="close-pops-library-modal" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 max-h-[80vh]">
+        <!-- Coluna Esquerda: Formulário de POP -->
+        <form id="pop-form" class="lg:col-span-5 p-5 space-y-3 overflow-y-auto custom-scrollbar">
+          <div class="flex items-center justify-between">
+            <h3 id="pop-form-title" class="text-sm font-bold text-slate-900">Novo Protocolo (POP)</h3>
+            <button id="btn-reset-pop-form" type="button" class="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer">
+              Limpar
+            </button>
+          </div>
+
+          <input type="hidden" id="pop-edit-id" />
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="pop-code" class="block text-xs font-semibold text-slate-700 mb-1">Código *</label>
+              <input id="pop-code" type="text" required placeholder="POP-04" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+            </div>
+            <div class="col-span-2">
+              <label for="pop-title" class="block text-xs font-semibold text-slate-700 mb-1">Nome do POP *</label>
+              <input id="pop-title" type="text" required placeholder="Ex.: Calibração de pHmetro" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label for="pop-summary" class="block text-xs font-semibold text-slate-700 mb-1">Objetivo breve</label>
+            <input id="pop-summary" type="text" placeholder="Quando e por que aplicar este protocolo" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+          </div>
+
+          <div>
+            <label for="pop-steps" class="block text-xs font-semibold text-slate-700 mb-1">
+              Passo a passo (uma etapa por linha)
+            </label>
+            <textarea
+              id="pop-steps"
+              rows="5"
+              placeholder="1. Lavar eletrodo com água destilada&#10;2. Imersão em tampão pH 7,0 e ajustar&#10;3. Validar com tampão pH 4,0"
+              class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm"
+            ></textarea>
+          </div>
+
+          <div>
+            <label for="pop-link" class="block text-xs font-semibold text-slate-700 mb-1">
+              Link de referência (opcional)
+            </label>
+            <input
+              id="pop-link"
+              type="url"
+              placeholder="https://drive.google.com/..."
+              class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 rounded-xl text-sm font-medium bg-lab-600 hover:bg-lab-700 text-white shadow-sm transition cursor-pointer"
+          >
+            Salvar POP na biblioteca
+          </button>
+        </form>
+
+        <!-- Coluna Direita: Lista de POPs cadastrados -->
+        <div id="pops-list-container" class="lg:col-span-7 p-5 space-y-3 overflow-y-auto custom-scrollbar bg-slate-50/40">
+          <!-- Preenchido via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT DA APLICAÇÃO                                               -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Chaves de armazenamento no localStorage
+      const STORAGE_KEYS = {
+        ACTIVITIES: 'pesquisa_agenda_atividades_v1',
+        POPS: 'pesquisa_agenda_pops_v1'
+      };
+
+      // Utilitários de data local (evita problemas de fuso horário UTC)
+      function toISODateLocal(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseISODateLocal(isoStr) {
+        const [y, m, d] = isoStr.split('-').map(Number);
+        return new Date(y, (m || 1) - 1, d || 1);
+      }
+
+      function addDays(dateObj, days) {
+        const copy = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        copy.setDate(copy.getDate() + days);
+        return copy;
+      }
+
+      // Retorna a segunda-feira da semana de uma data
+      function getMondayOfWeek(dateObj) {
+        const copy = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        const day = copy.getDay(); // 0 = domingo, 1 = segunda...
+        const diff = day === 0 ? -6 : 1 - day;
+        copy.setDate(copy.getDate() + diff);
+        return copy;
+      }
+
+      function getISOWeekNumber(dateObj) {
+        const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+        const dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      }
+
+      function formatShortDateBR(dateObj) {
+        return dateObj.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
+      }
+
+      function formatWeekdayBR(dateObj) {
+        const raw = dateObj.toLocaleDateString('pt-BR', { weekday: 'long' });
+        return raw.charAt(0).toUpperCase() + raw.slice(1);
+      }
+
+      // Gera dados iniciais realistas vinculados à semana atual exibida
+      function createDefaultData() {
+        const currentMonday = getMondayOfWeek(new Date());
+
+        const defaultPops = [
+          {
+            id: 'pop-01',
+            code: 'POP-01',
+            title: 'Monitoramento de Umidade do Solo e Tensiometria',
+            summary: 'Leitura periódica de sensores/tensiômetros e amostragem de solo nas parcelas experimentais em Tupã.',
+            steps: [
+              'Conferir funcionamento dos sensores/tensiômetros e registrar horário da leitura.',
+              'Coletar amostras compostas de solo por camada de profundidade com identificação padrão.',
+              'Acondicionar amostras em sacos identificados e registrar condições climáticas do dia.'
+            ],
+            link: 'https://example.org/bioagro/pops/pop-01-umidade-solo'
+          },
+          {
+            id: 'pop-02',
+            code: 'POP-02',
+            title: 'Coleta de Dados Agrometeorológicos e Manejo de Irrigação',
+            summary: 'Validação de variáveis climáticas (ETo, precipitação, temperatura, umidade) para cálculo da lâmina de irrigação.',
+            steps: [
+              'Baixar e conferir séries da estação agrometeorológica e checar falhas ou dados espúrios.',
+              'Calcular evapotranspiração de referência e necessidade hídrica conforme fase fenológica.',
+              'Atualizar registro de manejo de irrigação e conferir pressão/vazão do sistema.'
+            ],
+            link: 'https://example.org/bioagro/pops/pop-02-agrometeorologia-irrigacao'
+          },
+          {
+            id: 'pop-03',
+            code: 'POP-03',
+            title: 'Curadoria de Dados Experimentais e Backup do Grupo',
+            summary: 'Padronização de planilhas/scripts, validação de consistência e cópia de segurança dos projetos BioAgro.',
+            steps: [
+              'Conferir unidades de medida, códigos de parcela/tratamento e carimbos de data/hora.',
+              'Rodar rotina de conferência e documentar observações de campo ou ocorrências no sistema.',
+              'Salvar cópia atualizada no repositório do grupo com data e responsável.'
+            ],
+            link: 'https://example.org/bioagro/pops/pop-03-curadoria-dados'
+          }
+        ];
+
+        const defaultActivities = [
+          {
+            id: 'act-1',
+            title: 'Leitura de umidade do solo e coleta de amostras — Área Experimental',
+            date: toISODateLocal(currentMonday),
+            time: '07:30 - 10:30',
+            location: 'Área Experimental • Tupã',
+            prepAlert: 'Levar trado, sacos identificados, prancheta e conferir bateria dos coletores na véspera',
+            description: 'Leitura matinal nas parcelas experimentais e coleta de amostras para avaliação da relação água-solo-planta.',
+            assignees: ['Ana Clara', 'Lucas Mendes'],
+            status: 'Concluído',
+            popIds: ['pop-01']
+          },
+          {
+            id: 'act-2',
+            title: 'Conferência agrometeorológica e ajuste de lâmina de irrigação',
+            date: toISODateLocal(addDays(currentMonday, 1)),
+            time: '14:00 - 16:30',
+            location: 'Estação Agrometeorológica',
+            prepAlert: 'Conferir logs da estação e checar válvulas/pressão antes de liberar irrigação',
+            description: 'Consolidação dos dados climáticos dos últimos dias e definição do turno de irrigação para a casa de vegetação e campo.',
+            assignees: ['Beatriz', 'Rafael Souza'],
+            status: 'Em andamento',
+            popIds: ['pop-02']
+          },
+          {
+            id: 'act-3',
+            title: 'Avaliação biométrica e fisiológica das plantas em ensaio',
+            date: toISODateLocal(addDays(currentMonday, 2)),
+            time: '08:30 - 12:00',
+            location: 'Casa de Vegetação',
+            prepAlert: 'Calibrar instrumentos de medição e levar etiquetas de identificação dos tratamentos',
+            description: 'Medições de desenvolvimento vegetativo e registro das observações de campo nas parcelas de estudo.',
+            assignees: ['Ana Clara', 'Beatriz'],
+            status: 'A fazer',
+            popIds: ['pop-01', 'pop-02']
+          },
+          {
+            id: 'act-4',
+            title: 'Organização de planilhas, análise preliminar e backup BioAgro',
+            date: toISODateLocal(addDays(currentMonday, 3)),
+            time: '15:00 - 17:30',
+            location: 'Bancada Solo/Água 1',
+            prepAlert: '',
+            description: 'Padronização dos dados coletados na semana, geração de gráficos parciais e backup do repositório do grupo.',
+            assignees: ['Lucas Mendes', 'Rafael Souza'],
+            status: 'A fazer',
+            popIds: ['pop-03']
+          },
+          {
+            id: 'act-5',
+            title: 'Reunião semanal do Grupo BioAgro e alinhamento de projetos',
+            date: toISODateLocal(addDays(currentMonday, 4)),
+            time: '16:00 - 17:30',
+            location: 'Bancada Solo/Água 2',
+            prepAlert: '',
+            description: 'Alinhamento com a equipe e coordenação sobre resultados da semana, ensaios em andamento e pautas do grupo.',
+            assignees: ['Ana Clara', 'Lucas Mendes', 'Beatriz', 'Rafael Souza'],
+            status: 'A fazer',
+            popIds: ['pop-03']
+          }
+        ];
+
+        return { activities: defaultActivities, pops: defaultPops };
+      }
+
+      // Estado da aplicação
+      const state = {
+        currentWeekMonday: getMondayOfWeek(new Date()),
+        activities: [],
+        pops: [],
+        filters: {
+          member: 'ALL',
+          location: 'ALL',
+          status: 'ALL'
+        },
+        viewMode: 'days' // 'days' | 'list'
+      };
+
+      // Carrega e salva no localStorage com tratamento de erro
+      function loadFromStorage() {
+        try {
+          const rawPops = localStorage.getItem(STORAGE_KEYS.POPS);
+          const rawActivities = localStorage.getItem(STORAGE_KEYS.ACTIVITIES);
+
+          if (rawPops && rawActivities) {
+            const parsedPops = JSON.parse(rawPops);
+            const parsedActivities = JSON.parse(rawActivities);
+            if (Array.isArray(parsedPops) && Array.isArray(parsedActivities)) {
+              state.pops = parsedPops;
+              state.activities = parsedActivities;
+              return;
+            }
+          }
+
+          const defaults = createDefaultData();
+          state.pops = defaults.pops;
+          state.activities = defaults.activities;
+          saveToStorage();
+        } catch (err) {
+          console.error('Erro ao ler localStorage:', err);
+          const defaults = createDefaultData();
+          state.pops = defaults.pops;
+          state.activities = defaults.activities;
+          showToast('Não foi possível acessar o armazenamento local. Usando dados em memória.', 'warn');
+        }
+      }
+
+      function saveToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.POPS, JSON.stringify(state.pops));
+          localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(state.activities));
+        } catch (err) {
+          console.error('Erro ao salvar no localStorage:', err);
+          showToast('Aviso: limite ou bloqueio de armazenamento local no navegador.', 'warn');
+        }
+      }
+
+      // Notificação visual discreta
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const styles = {
+          info: 'bg-slate-900 text-white border-slate-800',
+          success: 'bg-emerald-800 text-white border-emerald-700',
+          warn: 'bg-amber-800 text-white border-amber-700'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium shadow-lg transition-all ${styles[type] || styles.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      // Escape de HTML para evitar injeção em textos
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Obtém todos os nomes únicos de responsáveis cadastrados nas atividades
+      function getAllMembers() {
+        const set = new Set();
+        state.activities.forEach((act) => {
+          (act.assignees || []).forEach((name) => {
+            const clean = String(name).trim();
+            if (clean) set.add(clean);
+          });
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      }
+
+      // Obtém todos os locais ou equipamentos únicos cadastrados nas atividades
+      function getAllLocations() {
+        const set = new Set();
+        state.activities.forEach((act) => {
+          const clean = String(act.location || '').trim();
+          if (clean) set.add(clean);
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      }
+
+      // Duplica uma atividade mantendo descrição, responsáveis, local, alerta e POPs
+      function duplicateActivity(activityId, offsetDays = 0) {
+        const source = state.activities.find((a) => a.id === activityId);
+        if (!source) return null;
+
+        const targetDateStr = toISODateLocal(addDays(parseISODateLocal(source.date), offsetDays));
+        const clone = {
+          ...source,
+          id: 'act-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date: targetDateStr,
+          status: 'A fazer',
+          assignees: [...(source.assignees || [])],
+          popIds: [...(source.popIds || [])]
+        };
+
+        state.activities.push(clone);
+        state.currentWeekMonday = getMondayOfWeek(parseISODateLocal(targetDateStr));
+        saveToStorage();
+        renderAll();
+
+        const msg =
+          offsetDays === 7
+            ? `Atividade duplicada para a próxima semana (${formatShortDateBR(parseISODateLocal(targetDateStr))}).`
+            : 'Atividade duplicada no mesmo dia.';
+        showToast(msg, 'success');
+        return clone;
+      }
+
+      // Filtra atividades da semana atual
+      function getFilteredWeekActivities() {
+        const weekStartStr = toISODateLocal(state.currentWeekMonday);
+        const weekEndStr = toISODateLocal(addDays(state.currentWeekMonday, 6));
+
+        return state.activities
+          .filter((act) => act.date >= weekStartStr && act.date <= weekEndStr)
+          .filter((act) => {
+            if (state.filters.status !== 'ALL' && act.status !== state.filters.status) {
+              return false;
+            }
+            if (state.filters.member !== 'ALL') {
+              const hasMember = (act.assignees || []).some(
+                (m) => m.toLowerCase() === state.filters.member.toLowerCase()
+              );
+              if (!hasMember) return false;
+            }
+            if (state.filters.location !== 'ALL') {
+              const actLoc = String(act.location || '').trim().toLowerCase();
+              if (actLoc !== state.filters.location.toLowerCase()) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            if (a.date !== b.date) return a.date.localeCompare(b.date);
+            return (a.time || '').localeCompare(b.time || '');
+          });
+      }
+
+      // Atualiza cabeçalho da semana e contadores
+      function renderWeekHeaderAndStats() {
+        const weekStart = state.currentWeekMonday;
+        const weekEnd = addDays(weekStart, 6);
+        const currentMonday = getMondayOfWeek(new Date());
+
+        const rangeLabel = document.getElementById('week-range-label');
+        const weekNumberLabel = document.getElementById('week-number-label');
+        const weekBadge = document.getElementById('week-badge');
+        const popCountBadge = document.getElementById('pop-count-badge');
+
+        rangeLabel.textContent = `${formatShortDateBR(weekStart)} — ${formatShortDateBR(weekEnd)} (${weekEnd.getFullYear()})`;
+        weekNumberLabel.textContent = `Semana ISO ${getISOWeekNumber(weekStart)}`;
+
+        const diffWeeks = Math.round((weekStart - currentMonday) / (7 * 24 * 60 * 60 * 1000));
+        if (diffWeeks === 0) {
+          weekBadge.textContent = 'Semana atual';
+          weekBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lab-50 text-lab-700 border border-lab-200';
+        } else if (diffWeeks > 0) {
+          weekBadge.textContent = diffWeeks === 1 ? 'Próxima semana' : `Em ${diffWeeks} semanas`;
+          weekBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200';
+        } else {
+          const absWeeks = Math.abs(diffWeeks);
+          weekBadge.textContent = absWeeks === 1 ? 'Semana passada' : `${absWeeks} semanas atrás`;
+          weekBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200';
+        }
+
+        popCountBadge.textContent = String(state.pops.length);
+
+        // Estatísticas da semana (respeitando filtros ativos)
+        const weekActivities = getFilteredWeekActivities();
+        const todoCount = weekActivities.filter((a) => a.status === 'A fazer').length;
+        const doingCount = weekActivities.filter((a) => a.status === 'Em andamento').length;
+        const doneCount = weekActivities.filter((a) => a.status === 'Concluído').length;
+
+        document.getElementById('stat-todo').textContent = String(todoCount);
+        document.getElementById('stat-doing').textContent = String(doingCount);
+        document.getElementById('stat-done').textContent = String(doneCount);
+      }
+
+      // Atualiza selects de filtros, datalist e cadastro rápido
+      function renderFiltersUI() {
+        const select = document.getElementById('filter-member');
+        const currentValue = state.filters.member;
+        const members = getAllMembers();
+
+        select.innerHTML = '<option value="ALL">Todos os responsáveis</option>';
+        members.forEach((member) => {
+          const opt = document.createElement('option');
+          opt.value = member;
+          opt.textContent = member;
+          if (member.toLowerCase() === currentValue.toLowerCase()) {
+            opt.selected = true;
+          }
+          select.appendChild(opt);
+        });
+
+        const locSelect = document.getElementById('filter-location');
+        const currentLoc = state.filters.location;
+        const locations = getAllLocations();
+
+        locSelect.innerHTML = '<option value="ALL">Todos os locais / equipamentos</option>';
+        locations.forEach((loc) => {
+          const opt = document.createElement('option');
+          opt.value = loc;
+          opt.textContent = loc;
+          if (loc.toLowerCase() === currentLoc.toLowerCase()) {
+            opt.selected = true;
+          }
+          locSelect.appendChild(opt);
+        });
+
+        const membersDatalist = document.getElementById('quick-members-datalist');
+        if (membersDatalist) {
+          membersDatalist.innerHTML = members
+            .map((m) => `<option value="${escapeHTML(m)}"></option>`)
+            .join('');
+        }
+
+        const quickPopSelect = document.getElementById('quick-pop');
+        if (quickPopSelect) {
+          const prevPop = quickPopSelect.value;
+          quickPopSelect.innerHTML =
+            '<option value="">Sem POP</option>' +
+            state.pops
+              .map(
+                (p) =>
+                  `<option value="${escapeHTML(p.id)}">${escapeHTML(p.code)} — ${escapeHTML(p.title)}</option>`
+              )
+              .join('');
+          if (state.pops.some((p) => p.id === prevPop)) {
+            quickPopSelect.value = prevPop;
+          }
+        }
+
+        // Atualiza botões de status
+        document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+          const btnStatus = btn.getAttribute('data-status-filter');
+          const active = btnStatus === state.filters.status;
+          btn.className = active
+            ? 'status-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-lab-600 text-white transition cursor-pointer'
+            : 'status-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer';
+        });
+
+        const clearBtn = document.getElementById('btn-clear-filters');
+        const hasActiveFilter =
+          state.filters.member !== 'ALL' ||
+          state.filters.location !== 'ALL' ||
+          state.filters.status !== 'ALL';
+        clearBtn.classList.toggle('hidden', !hasActiveFilter);
+      }
+
+      // Badge visual de status
+      function getStatusBadgeHTML(status) {
+        if (status === 'Concluído') {
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Concluído
+          </span>`;
+        }
+        if (status === 'Em andamento') {
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Em andamento
+          </span>`;
+        }
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>A fazer
+        </span>`;
+      }
+
+      // Renderiza um card de atividade
+      function renderActivityCard(act) {
+        const dateObj = parseISODateLocal(act.date);
+        const dayLabel = `${formatWeekdayBR(dateObj)}, ${formatShortDateBR(dateObj)}`;
+        const timeLabel = act.time ? ` • ${escapeHTML(act.time)}` : '';
+        const prepAlertText = String(act.prepAlert || '').trim();
+
+        const assigneeChips = (act.assignees || [])
+          .map(
+            (person) =>
+              `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lab-50 text-lab-800 border border-lab-200/80">
+                ${escapeHTML(person)}
+              </span>`
+          )
+          .join('');
+
+        const linkedPops = (act.popIds || [])
+          .map((id) => state.pops.find((p) => p.id === id))
+          .filter(Boolean);
+
+        const popButtons = linkedPops
+          .map(
+            (pop) =>
+              `<button
+                type="button"
+                data-open-pop="${escapeHTML(pop.id)}"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-50 hover:bg-lab-50 text-slate-700 hover:text-lab-800 border border-slate-200 hover:border-lab-200 transition cursor-pointer"
+                title="Ver detalhes e passo a passo do protocolo"
+              >
+                <svg class="w-3.5 h-3.5 text-lab-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>${escapeHTML(pop.code)}</span>
+                <span class="hidden sm:inline text-slate-500">• ${escapeHTML(pop.title)}</span>
+              </button>`
+          )
+          .join('');
+
+        const nextStatus =
+          act.status === 'A fazer'
+            ? 'Em andamento'
+            : act.status === 'Em andamento'
+            ? 'Concluído'
+            : 'A fazer';
+
+        const isDone = act.status === 'Concluído';
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 hover:border-slate-300 p-4 sm:p-5 transition shadow-2xs flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              <!-- Topo: Dia/Horário + Status -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-medium text-slate-500">
+                  ${escapeHTML(dayLabel)}${timeLabel}
+                </div>
+                ${getStatusBadgeHTML(act.status)}
+              </div>
+
+              <!-- Título -->
+              <h3 class="text-base font-semibold text-slate-900 leading-snug ${isDone ? 'line-through text-slate-500' : ''}">
+                ${escapeHTML(act.title)}
+              </h3>
+
+              <!-- Local ou Equipamento -->
+              ${
+                act.location
+                  ? `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/80">
+                      <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                      <span>${escapeHTML(act.location)}</span>
+                    </div>`
+                  : ''
+              }
+
+              <!-- Alerta de Insumos / Pré-requisitos (exibido apenas quando preenchido) -->
+              ${
+                prepAlertText
+                  ? `<div class="flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+                      <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                      <div class="leading-snug">
+                        <span class="font-semibold">Pré-requisito / Insumo:</span> ${escapeHTML(prepAlertText)}
+                      </div>
+                    </div>`
+                  : ''
+              }
+
+              <!-- Descrição -->
+              ${
+                act.description
+                  ? `<p class="text-sm text-slate-600 leading-relaxed">${escapeHTML(act.description)}</p>`
+                  : `<p class="text-xs italic text-slate-400">Sem descrição adicional informada.</p>`
+              }
+            </div>
+
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <!-- Responsáveis -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-medium text-slate-400 mr-0.5">Responsáveis:</span>
+                ${assigneeChips || '<span class="text-xs text-slate-400">Não atribuído</span>'}
+              </div>
+
+              <!-- POPs -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-medium text-slate-400 mr-0.5">Protocolos:</span>
+                ${
+                  popButtons ||
+                  '<span class="text-xs text-slate-400">Nenhum POP vinculado</span>'
+                }
+              </div>
+
+              <!-- Ações rápidas -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  data-cycle-status="${escapeHTML(act.id)}"
+                  data-next-status="${escapeHTML(nextStatus)}"
+                  class="text-xs font-medium text-slate-600 hover:text-lab-700 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+                >
+                  Marcar como "${escapeHTML(nextStatus)}"
+                </button>
+
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-duplicate-day="${escapeHTML(act.id)}"
+                    title="Duplicar nesta mesma data"
+                    class="px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    Duplicar
+                  </button>
+                  <button
+                    type="button"
+                    data-duplicate-week="${escapeHTML(act.id)}"
+                    title="Duplicar para a próxima semana (+7 dias)"
+                    class="px-2 py-1.5 rounded-lg text-xs font-medium text-lab-700 hover:text-lab-800 hover:bg-lab-50 transition cursor-pointer"
+                  >
+                    +7d
+                  </button>
+                  <button
+                    type="button"
+                    data-edit-activity="${escapeHTML(act.id)}"
+                    class="inline-flex items-center gap-1 text-xs font-medium text-lab-700 hover:text-lab-800 px-2.5 py-1.5 rounded-lg hover:bg-lab-50 transition cursor-pointer"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    Editar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      // Renderiza a grade semanal (por dia ou lista compacta)
+      function renderActivities() {
+        const container = document.getElementById('activities-container');
+        const filtered = getFilteredWeekActivities();
+        const todayStr = toISODateLocal(new Date());
+
+        // Atualiza botões de modo de visualização
+        const daysBtn = document.getElementById('view-days-btn');
+        const listBtn = document.getElementById('view-list-btn');
+        if (state.viewMode === 'days') {
+          daysBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-slate-900 shadow-2xs transition cursor-pointer';
+          listBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        } else {
+          listBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-slate-900 shadow-2xs transition cursor-pointer';
+          daysBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <h3 class="text-base font-semibold text-slate-800">Nenhuma atividade encontrada nesta semana</h3>
+              <p class="text-sm text-slate-500 max-w-md mx-auto">
+                Ajuste os filtros aplicados, mude de semana ou cadastre uma nova atividade para a equipe.
+              </p>
+              <button
+                type="button"
+                onclick="document.getElementById('btn-open-activity-modal').click()"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-lab-600 hover:bg-lab-700 text-white transition cursor-pointer"
+              >
+                + Adicionar atividade
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.viewMode === 'list') {
+          container.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${filtered.map(renderActivityCard).join('')}
+            </div>
+          `;
+          return;
+        }
+
+        // Visualização agrupada por dia da semana (segunda a domingo)
+        const daySections = [];
+        for (let i = 0; i < 7; i++) {
+          const dayDate = addDays(state.currentWeekMonday, i);
+          const isoStr = toISODateLocal(dayDate);
+          const dayActivities = filtered.filter((a) => a.date === isoStr);
+
+          // Pula dias vazios no fim de semana (sábado/domingo) se não tiverem atividades
+          const isWeekend = i >= 5;
+          if (dayActivities.length === 0 && isWeekend) continue;
+
+          const isToday = isoStr === todayStr;
+
+          daySections.push(`
+            <div class="space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <div class="flex items-center gap-2.5">
+                  <h2 class="text-sm sm:text-base font-bold text-slate-900">
+                    ${formatWeekdayBR(dayDate)}
+                  </h2>
+                  <span class="text-xs font-medium text-slate-500">
+                    ${formatShortDateBR(dayDate)}
+                  </span>
+                  ${
+                    isToday
+                      ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-lab-600 text-white">Hoje</span>'
+                      : ''
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  data-add-on-date="${isoStr}"
+                  class="text-xs font-medium text-lab-700 hover:text-lab-800 hover:bg-lab-50 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                >
+                  + Adicionar neste dia
+                </button>
+              </div>
+
+              ${
+                dayActivities.length > 0
+                  ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                      ${dayActivities.map(renderActivityCard).join('')}
+                    </div>`
+                  : `<div class="bg-slate-50/80 rounded-xl border border-slate-200/70 px-4 py-3 text-xs text-slate-400">
+                      Nenhuma atividade para este dia com os filtros atuais.
+                    </div>`
+              }
+            </div>
+          `);
+        }
+
+        container.innerHTML = daySections.join('');
+      }
+
+      // Renderiza tudo
+      function renderAll() {
+        renderWeekHeaderAndStats();
+        renderFiltersUI();
+        renderActivities();
+      }
+
+      // =====================================================================
+      // MODAL DE ATIVIDADE (CRIAR / EDITAR)
+      // =====================================================================
+      const activityModal = document.getElementById('activity-modal');
+
+      function openActivityModal(activityToEdit = null, presetDate = null) {
+        const form = document.getElementById('activity-form');
+        form.reset();
+
+        const isEdit = Boolean(activityToEdit);
+        document.getElementById('activity-modal-title').textContent = isEdit
+          ? 'Editar Atividade'
+          : 'Nova Atividade';
+        document.getElementById('btn-delete-activity').classList.toggle('hidden', !isEdit);
+        document.getElementById('btn-duplicate-same-day').classList.toggle('hidden', !isEdit);
+        document.getElementById('btn-duplicate-next-week').classList.toggle('hidden', !isEdit);
+
+        document.getElementById('activity-id').value = isEdit ? activityToEdit.id : '';
+        document.getElementById('activity-title').value = isEdit ? activityToEdit.title : '';
+        document.getElementById('activity-date').value = isEdit
+          ? activityToEdit.date
+          : presetDate || toISODateLocal(state.currentWeekMonday);
+        document.getElementById('activity-time').value = isEdit ? activityToEdit.time || '' : '';
+        document.getElementById('activity-status').value = isEdit ? activityToEdit.status : 'A fazer';
+        document.getElementById('activity-location').value = isEdit
+          ? activityToEdit.location || ''
+          : '';
+        document.getElementById('activity-prep-alert').value = isEdit
+          ? activityToEdit.prepAlert || ''
+          : '';
+        document.getElementById('activity-description').value = isEdit
+          ? activityToEdit.description || ''
+          : '';
+        document.getElementById('activity-assignees').value = isEdit
+          ? (activityToEdit.assignees || []).join(', ')
+          : '';
+
+        // Chips rápidos de membros existentes
+        const chipsContainer = document.getElementById('quick-members-chips');
+        const members = getAllMembers();
+        chipsContainer.innerHTML = members.length
+          ? `<span class="text-[11px] text-slate-400 self-center mr-1">Turma:</span>` +
+            members
+              .map(
+                (m) =>
+                  `<button type="button" data-insert-member="${escapeHTML(m)}" class="px-2 py-0.5 rounded-full text-xs bg-slate-100 hover:bg-lab-100 text-slate-700 hover:text-lab-800 transition cursor-pointer">
+                    + ${escapeHTML(m)}
+                  </button>`
+              )
+              .join('')
+          : '';
+
+        // Checklist de POPs
+        const popChecklist = document.getElementById('activity-pops-checklist');
+        const selectedPopIds = new Set(isEdit ? activityToEdit.popIds || [] : []);
+
+        if (state.pops.length === 0) {
+          popChecklist.innerHTML = `<p class="text-xs text-slate-400 col-span-2">Nenhum POP cadastrado ainda.</p>`;
+        } else {
+          popChecklist.innerHTML = state.pops
+            .map((pop) => {
+              const checked = selectedPopIds.has(pop.id) ? 'checked' : '';
+              return `
+                <label class="flex items-start gap-2 p-2 rounded-lg hover:bg-white cursor-pointer transition">
+                  <input
+                    type="checkbox"
+                    name="activity-pop"
+                    value="${escapeHTML(pop.id)}"
+                    ${checked}
+                    class="mt-0.5 rounded border-slate-300 text-lab-600 focus:ring-lab-600"
+                  />
+                  <span class="text-xs leading-snug">
+                    <strong class="font-semibold text-slate-800">${escapeHTML(pop.code)}</strong>
+                    <span class="text-slate-600"> — ${escapeHTML(pop.title)}</span>
+                  </span>
+                </label>
+              `;
+            })
+            .join('');
+        }
+
+        activityModal.classList.remove('hidden');
+        activityModal.classList.add('flex');
+        document.getElementById('activity-title').focus();
+      }
+
+      function closeActivityModal() {
+        activityModal.classList.add('hidden');
+        activityModal.classList.remove('flex');
+      }
+
+      document.getElementById('btn-open-activity-modal').addEventListener('click', () => openActivityModal());
+      document.getElementById('close-activity-modal').addEventListener('click', closeActivityModal);
+      document.getElementById('cancel-activity-modal').addEventListener('click', closeActivityModal);
+
+      // Inserir membro ao clicar no chip rápido
+      document.getElementById('quick-members-chips').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-insert-member]');
+        if (!btn) return;
+        const memberName = btn.getAttribute('data-insert-member');
+        const input = document.getElementById('activity-assignees');
+        const currentList = input.value
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        if (!currentList.some((m) => m.toLowerCase() === memberName.toLowerCase())) {
+          currentList.push(memberName);
+          input.value = currentList.join(', ');
+        }
+      });
+
+      // Salvar atividade (criar ou atualizar)
+      document.getElementById('activity-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const idInput = document.getElementById('activity-id').value;
+        const title = document.getElementById('activity-title').value.trim();
+        const date = document.getElementById('activity-date').value;
+        const time = document.getElementById('activity-time').value.trim();
+        const status = document.getElementById('activity-status').value;
+        const location = document.getElementById('activity-location').value.trim();
+        const prepAlert = document.getElementById('activity-prep-alert').value.trim();
+        const description = document.getElementById('activity-description').value.trim();
+        const assignees = document
+          .getElementById('activity-assignees')
+          .value.split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const popIds = Array.from(
+          document.querySelectorAll('input[name="activity-pop"]:checked')
+        ).map((cb) => cb.value);
+
+        if (!title || !date || assignees.length === 0) {
+          showToast('Preencha título, data e ao menos um responsável.', 'warn');
+          return;
+        }
+
+        if (idInput) {
+          const idx = state.activities.findIndex((a) => a.id === idInput);
+          if (idx !== -1) {
+            state.activities[idx] = {
+              ...state.activities[idx],
+              title,
+              date,
+              time,
+              status,
+              location,
+              prepAlert,
+              description,
+              assignees,
+              popIds
+            };
+          }
+          showToast('Atividade atualizada!', 'success');
+        } else {
+          state.activities.push({
+            id: 'act-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            title,
+            date,
+            time,
+            status,
+            location,
+            prepAlert,
+            description,
+            assignees,
+            popIds
+          });
+          showToast('Atividade adicionada à agenda!', 'success');
+        }
+
+        // Navega automaticamente para a semana da atividade salva
+        state.currentWeekMonday = getMondayOfWeek(parseISODateLocal(date));
+
+        saveToStorage();
+        closeActivityModal();
+        renderAll();
+      });
+
+      // Excluir atividade
+      document.getElementById('btn-delete-activity').addEventListener('click', () => {
+        const idInput = document.getElementById('activity-id').value;
+        if (!idInput) return;
+        state.activities = state.activities.filter((a) => a.id !== idInput);
+        saveToStorage();
+        closeActivityModal();
+        renderAll();
+        showToast('Atividade removida.', 'info');
+      });
+
+      // Duplicar atividade a partir do modal de edição
+      document.getElementById('btn-duplicate-same-day').addEventListener('click', () => {
+        const idInput = document.getElementById('activity-id').value;
+        if (!idInput) return;
+        closeActivityModal();
+        duplicateActivity(idInput, 0);
+      });
+
+      document.getElementById('btn-duplicate-next-week').addEventListener('click', () => {
+        const idInput = document.getElementById('activity-id').value;
+        if (!idInput) return;
+        closeActivityModal();
+        duplicateActivity(idInput, 7);
+      });
+
+      // Cadastro rápido (1-clique / poucos segundos)
+      document.getElementById('btn-toggle-quick-prep').addEventListener('click', () => {
+        const prepRow = document.getElementById('quick-prep-row');
+        prepRow.classList.toggle('hidden');
+        if (!prepRow.classList.contains('hidden')) {
+          document.getElementById('quick-prep-alert').focus();
+        }
+      });
+
+      document.getElementById('quick-add-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dayOffset = Number(document.getElementById('quick-day').value || 0);
+        const time = document.getElementById('quick-time').value.trim() || '09:00 - 11:00';
+        const title = document.getElementById('quick-title').value.trim();
+        const assignee = document.getElementById('quick-assignee').value.trim();
+        const location = document.getElementById('quick-location').value.trim();
+        const popId = document.getElementById('quick-pop').value;
+        const prepAlert = document.getElementById('quick-prep-alert').value.trim();
+
+        if (!title || !assignee) {
+          showToast('Informe ao menos o título e o responsável no cadastro rápido.', 'warn');
+          return;
+        }
+
+        const targetDate = toISODateLocal(addDays(state.currentWeekMonday, dayOffset));
+        state.activities.push({
+          id: 'act-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title,
+          date: targetDate,
+          time,
+          location,
+          prepAlert,
+          description: '',
+          assignees: [assignee],
+          status: 'A fazer',
+          popIds: popId ? [popId] : []
+        });
+
+        saveToStorage();
+        renderAll();
+
+        document.getElementById('quick-title').value = '';
+        document.getElementById('quick-prep-alert').value = '';
+        document.getElementById('quick-title').focus();
+        showToast('Atividade adicionada via cadastro rápido!', 'success');
+      });
+
+      // =====================================================================
+      // MODAL DE DETALHES DO POP
+      // =====================================================================
+      const popDetailModal = document.getElementById('pop-detail-modal');
+
+      function openPopDetailModal(popId) {
+        const pop = state.pops.find((p) => p.id === popId);
+        if (!pop) return;
+
+        document.getElementById('pop-detail-code').textContent = pop.code || 'POP';
+        document.getElementById('pop-detail-title').textContent = pop.title || 'Protocolo Operacional';
+        document.getElementById('pop-detail-summary').textContent =
+          pop.summary || 'Sem resumo cadastrado para este protocolo.';
+
+        const stepsList = document.getElementById('pop-detail-steps');
+        const steps = Array.isArray(pop.steps) && pop.steps.length > 0
+          ? pop.steps
+          : ['Consulte o documento de referência ou atualize o passo a passo na biblioteca de POPs.'];
+
+        stepsList.innerHTML = steps
+          .map((step) => `<li class="leading-relaxed">${escapeHTML(step)}</li>`)
+          .join('');
+
+        const linkWrapper = document.getElementById('pop-detail-link-wrapper');
+        const linkEl = document.getElementById('pop-detail-link');
+        if (pop.link && /^https?:\/\//i.test(pop.link.trim())) {
+          linkEl.href = pop.link.trim();
+          linkWrapper.classList.remove('hidden');
+        } else {
+          linkWrapper.classList.add('hidden');
+        }
+
+        popDetailModal.classList.remove('hidden');
+        popDetailModal.classList.add('flex');
+      }
+
+      function closePopDetailModal() {
+        popDetailModal.classList.add('hidden');
+        popDetailModal.classList.remove('flex');
+      }
+
+      document.getElementById('close-pop-detail-modal').addEventListener('click', closePopDetailModal);
+      document.getElementById('ok-pop-detail-modal').addEventListener('click', closePopDetailModal);
+
+      // =====================================================================
+      // MODAL DA BIBLIOTECA DE POPs (CRIAR / EDITAR / EXCLUIR)
+      // =====================================================================
+      const popsLibraryModal = document.getElementById('pops-library-modal');
+
+      function resetPopForm() {
+        document.getElementById('pop-edit-id').value = '';
+        document.getElementById('pop-form-title').textContent = 'Novo Protocolo (POP)';
+        document.getElementById('pop-code').value = '';
+        document.getElementById('pop-title').value = '';
+        document.getElementById('pop-summary').value = '';
+        document.getElementById('pop-steps').value = '';
+        document.getElementById('pop-link').value = '';
+      }
+
+      function renderPopsLibraryList() {
+        const container = document.getElementById('pops-list-container');
+        if (state.pops.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-10 text-sm text-slate-400">
+              Nenhum POP cadastrado ainda. Use o formulário ao lado para criar o primeiro.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = state.pops
+          .map((pop) => {
+            const stepsCount = (pop.steps || []).length;
+            return `
+              <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-lab-50 text-lab-700 border border-lab-200">
+                      ${escapeHTML(pop.code)}
+                    </span>
+                    <h4 class="text-sm font-bold text-slate-900 mt-1">${escapeHTML(pop.title)}</h4>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      data-edit-pop="${escapeHTML(pop.id)}"
+                      class="px-2.5 py-1 rounded-lg text-xs font-medium text-lab-700 hover:bg-lab-50 transition cursor-pointer"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      data-delete-pop="${escapeHTML(pop.id)}"
+                      class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </div>
+
+                ${
+                  pop.summary
+                    ? `<p class="text-xs text-slate-600">${escapeHTML(pop.summary)}</p>`
+                    : ''
+                }
+
+                <div class="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-400">
+                  <span>${stepsCount} ${stepsCount === 1 ? 'passo' : 'passos'}</span>
+                  ${
+                    pop.link
+                      ? `<a href="${escapeHTML(pop.link)}" target="_blank" rel="noopener noreferrer" class="text-lab-700 hover:underline">Link de referência ↗</a>`
+                      : ''
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function openPopsLibraryModal() {
+        resetPopForm();
+        renderPopsLibraryList();
+        popsLibraryModal.classList.remove('hidden');
+        popsLibraryModal.classList.add('flex');
+      }
+
+      function closePopsLibraryModal() {
+        popsLibraryModal.classList.add('hidden');
+        popsLibraryModal.classList.remove('flex');
+      }
+
+      document.getElementById('btn-open-pops-modal').addEventListener('click', openPopsLibraryModal);
+      document.getElementById('close-pops-library-modal').addEventListener('click', closePopsLibraryModal);
+      document.getElementById('btn-reset-pop-form').addEventListener('click', resetPopForm);
+
+      // Atalho dentro do modal de atividade para abrir o cadastro de POP
+      document.getElementById('btn-quick-new-pop').addEventListener('click', () => {
+        closeActivityModal();
+        openPopsLibraryModal();
+      });
+
+      document.getElementById('pop-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('pop-edit-id').value;
+        const code = document.getElementById('pop-code').value.trim();
+        const title = document.getElementById('pop-title').value.trim();
+        const summary = document.getElementById('pop-summary').value.trim();
+        const link = document.getElementById('pop-link').value.trim();
+        const steps = document
+          .getElementById('pop-steps')
+          .value.split('\n')
+          .map((line) => line.replace(/^\d+[\).\-\s]+/, '').trim())
+          .filter(Boolean);
+
+        if (!code || !title) {
+          showToast('Informe código e nome do protocolo.', 'warn');
+          return;
+        }
+
+        if (editId) {
+          const idx = state.pops.findIndex((p) => p.id === editId);
+          if (idx !== -1) {
+            state.pops[idx] = { ...state.pops[idx], code, title, summary, steps, link };
+          }
+          showToast('Protocolo atualizado!', 'success');
+        } else {
+          state.pops.push({
+            id: 'pop-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+            code,
+            title,
+            summary,
+            steps,
+            link
+          });
+          showToast('Novo POP adicionado à biblioteca!', 'success');
+        }
+
+        saveToStorage();
+        resetPopForm();
+        renderPopsLibraryList();
+        renderAll();
+      });
+
+      document.getElementById('pops-list-container').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-pop]');
+        if (editBtn) {
+          const id = editBtn.getAttribute('data-edit-pop');
+          const pop = state.pops.find((p) => p.id === id);
+          if (!pop) return;
+          document.getElementById('pop-edit-id').value = pop.id;
+          document.getElementById('pop-form-title').textContent = `Editando ${pop.code}`;
+          document.getElementById('pop-code').value = pop.code;
+          document.getElementById('pop-title').value = pop.title;
+          document.getElementById('pop-summary').value = pop.summary || '';
+          document.getElementById('pop-steps').value = (pop.steps || []).join('\n');
+          document.getElementById('pop-link').value = pop.link || '';
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-pop]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-delete-pop');
+          state.pops = state.pops.filter((p) => p.id !== id);
+          // Remove referência do POP nas atividades
+          state.activities = state.activities.map((act) => ({
+            ...act,
+            popIds: (act.popIds || []).filter((pid) => pid !== id)
+          }));
+          saveToStorage();
+          renderPopsLibraryList();
+          renderAll();
+          showToast('Protocolo removido.', 'info');
+        }
+      });
+
+      // =====================================================================
+      // DELEGAÇÃO DE EVENTOS NA ÁREA DE ATIVIDADES
+      // =====================================================================
+      document.getElementById('activities-container').addEventListener('click', (e) => {
+        // Abrir detalhe do POP
+        const popBtn = e.target.closest('[data-open-pop]');
+        if (popBtn) {
+          openPopDetailModal(popBtn.getAttribute('data-open-pop'));
+          return;
+        }
+
+        // Editar atividade
+        const editBtn = e.target.closest('[data-edit-activity]');
+        if (editBtn) {
+          const act = state.activities.find((a) => a.id === editBtn.getAttribute('data-edit-activity'));
+          if (act) openActivityModal(act);
+          return;
+        }
+
+        // Duplicar no mesmo dia
+        const dupDayBtn = e.target.closest('[data-duplicate-day]');
+        if (dupDayBtn) {
+          duplicateActivity(dupDayBtn.getAttribute('data-duplicate-day'), 0);
+          return;
+        }
+
+        // Duplicar para a próxima semana (+7 dias)
+        const dupWeekBtn = e.target.closest('[data-duplicate-week]');
+        if (dupWeekBtn) {
+          duplicateActivity(dupWeekBtn.getAttribute('data-duplicate-week'), 7);
+          return;
+        }
+
+        // Alternar status rápido
+        const statusBtn = e.target.closest('[data-cycle-status]');
+        if (statusBtn) {
+          const actId = statusBtn.getAttribute('data-cycle-status');
+          const nextStatus = statusBtn.getAttribute('data-next-status');
+          const act = state.activities.find((a) => a.id === actId);
+          if (act) {
+            act.status = nextStatus;
+            saveToStorage();
+            renderAll();
+            showToast(`Status alterado para "${nextStatus}".`, 'info');
+          }
+          return;
+        }
+
+        // Adicionar atividade em data específica
+        const addDateBtn = e.target.closest('[data-add-on-date]');
+        if (addDateBtn) {
+          openActivityModal(null, addDateBtn.getAttribute('data-add-on-date'));
+        }
+      });
+
+      // =====================================================================
+      // NAVEGAÇÃO DE SEMANA, FILTROS E VISUALIZAÇÃO
+      // =====================================================================
+      document.getElementById('btn-prev-week').addEventListener('click', () => {
+        state.currentWeekMonday = addDays(state.currentWeekMonday, -7);
+        renderAll();
+      });
+
+      document.getElementById('btn-next-week').addEventListener('click', () => {
+        state.currentWeekMonday = addDays(state.currentWeekMonday, 7);
+        renderAll();
+      });
+
+      document.getElementById('btn-current-week').addEventListener('click', () => {
+        state.currentWeekMonday = getMondayOfWeek(new Date());
+        renderAll();
+      });
+
+      document.getElementById('filter-member').addEventListener('change', (e) => {
+        state.filters.member = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('filter-location').addEventListener('change', (e) => {
+        state.filters.location = e.target.value;
+        renderAll();
+      });
+
+      document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filters.status = btn.getAttribute('data-status-filter');
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-clear-filters').addEventListener('click', () => {
+        state.filters.member = 'ALL';
+        state.filters.location = 'ALL';
+        state.filters.status = 'ALL';
+        renderAll();
+      });
+
+      document.getElementById('view-days-btn').addEventListener('click', () => {
+        state.viewMode = 'days';
+        renderActivities();
+      });
+
+      document.getElementById('view-list-btn').addEventListener('click', () => {
+        state.viewMode = 'list';
+        renderActivities();
+      });
+
+      // =====================================================================
+      // EXPORTAR / IMPORTAR JSON PARA COMPARTILHAR COM A TURMA
+      // =====================================================================
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        try {
+          const payload = {
+            app: 'agenda-bioagro-unesp-tupa',
+            exportedAt: new Date().toISOString(),
+            pops: state.pops,
+            activities: state.activities
+          };
+          const jsonStr = JSON.stringify(payload, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `agenda-bioagro-tupa-${toISODateLocal(new Date())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Arquivo JSON do BioAgro exportado para a turma!', 'success');
+        } catch (err) {
+          console.error('Erro ao exportar JSON:', err);
+          showToast('Não foi possível exportar o arquivo JSON.', 'warn');
+        }
+      });
+
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const parsed = JSON.parse(String(event.target.result || ''));
+            if (!Array.isArray(parsed.activities) || !Array.isArray(parsed.pops)) {
+              showToast('Arquivo JSON inválido: esperado listas de "activities" e "pops".', 'warn');
+              return;
+            }
+            state.pops = parsed.pops;
+            state.activities = parsed.activities;
+            saveToStorage();
+            renderAll();
+            showToast('Agenda e POPs importados com sucesso!', 'success');
+          } catch (err) {
+            console.error('Erro ao importar JSON:', err);
+            showToast('Falha ao ler o arquivo JSON selecionado.', 'warn');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Inicialização
+      loadFromStorage();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
